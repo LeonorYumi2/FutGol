@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const stadium = Color(0xFF142A23);
-const volt = Color(0xFFC9F36B);
-const grass = Color(0xFF34745D);
-const chalk = Color(0xFFF4F5EF);
-const mist = Color(0xFFE4E8DF);
-const muted = Color(0xFF52645A);
-const paper = Color(0xFFFCFDF9);
-const stadiumSystemBars = SystemUiOverlayStyle(
+const forest = Color(0xFF142A23);
+const sage = Color(0xFF9FBEA3);
+const field = Color(0xFFD4DFB2);
+const ivory = Color(0xFFF5F3EB);
+const mist = Color(0xFFDFE5DC);
+const brass = Color(0xFFB79764);
+const foliage = Color(0xFF365C48);
+const muted = Color(0xFF536157);
+const paper = Color(0xFFFCFBF6);
+const heritageSystemBars = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
-  statusBarIconBrightness: Brightness.light,
-  statusBarBrightness: Brightness.dark,
-  systemNavigationBarColor: chalk,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarColor: ivory,
   systemNavigationBarIconBrightness: Brightness.dark,
 );
 
@@ -29,32 +31,39 @@ abstract final class Space {
 
 const editorialLabel = TextStyle(
   fontSize: 11,
-  height: 1.3,
+  height: 1.35,
   fontWeight: FontWeight.w700,
-  letterSpacing: 1.35,
+  letterSpacing: 1.1,
 );
 
-TextStyle displayType(double size, Color color) => TextStyle(
+TextStyle heading(double size, Color color) => TextStyle(
+  fontFamily: bodyFont,
+  color: color,
+  fontSize: size,
+  height: 1.2,
+  fontWeight: FontWeight.w700,
+);
+
+TextStyle scoreType(double size, Color color) => TextStyle(
   fontFamily: displayFont,
   color: color,
   fontSize: size,
   height: 1,
-  fontWeight: FontWeight.w800,
+  fontWeight: FontWeight.w700,
 );
 
-final futGolTheme = _buildTheme();
-
-ThemeData _buildTheme() => ThemeData(
+final futGolTheme = ThemeData(
   useMaterial3: true,
   fontFamily: bodyFont,
-  colorScheme: ColorScheme.fromSeed(seedColor: grass, surface: chalk).copyWith(
-    primary: grass,
-    onPrimary: Colors.white,
-    onSurface: stadium,
-    onSurfaceVariant: muted,
-    outlineVariant: mist,
-  ),
-  scaffoldBackgroundColor: chalk,
+  colorScheme: ColorScheme.fromSeed(seedColor: foliage, surface: ivory)
+      .copyWith(
+        primary: forest,
+        onPrimary: ivory,
+        onSurface: forest,
+        onSurfaceVariant: muted,
+        outlineVariant: mist,
+      ),
+  scaffoldBackgroundColor: ivory,
   textTheme: const TextTheme(
     bodyMedium: TextStyle(fontSize: 14, height: 1.4),
     bodySmall: TextStyle(fontSize: 12, height: 1.35),
@@ -62,41 +71,41 @@ ThemeData _buildTheme() => ThemeData(
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: stadium,
-      foregroundColor: volt,
+      backgroundColor: sage,
+      foregroundColor: forest,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(7)),
       ),
       minimumSize: const Size(48, 48),
     ),
   ),
   datePickerTheme: DatePickerThemeData(
-    backgroundColor: chalk,
-    headerBackgroundColor: stadium,
-    headerForegroundColor: volt,
-    headerHeadlineStyle: displayType(34, volt),
-    headerHelpStyle: editorialLabel.copyWith(color: chalk),
+    backgroundColor: ivory,
+    headerBackgroundColor: forest,
+    headerForegroundColor: ivory,
+    headerHeadlineStyle: heading(27, ivory),
+    headerHelpStyle: editorialLabel.copyWith(color: sage),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(18)),
+      borderRadius: BorderRadius.all(Radius.circular(14)),
     ),
     surfaceTintColor: Colors.transparent,
     dayForegroundColor: _calendarInk,
     yearForegroundColor: _calendarInk,
     dayBackgroundColor: _calendarSelection,
     yearBackgroundColor: _calendarSelection,
-    todayForegroundColor: const WidgetStatePropertyAll(stadium),
+    todayForegroundColor: const WidgetStatePropertyAll(forest),
     todayBackgroundColor: _calendarSelection,
-    todayBorder: const BorderSide(color: grass, width: 1.5),
-    cancelButtonStyle: TextButton.styleFrom(foregroundColor: stadium),
-    confirmButtonStyle: TextButton.styleFrom(foregroundColor: stadium),
+    todayBorder: const BorderSide(color: foliage, width: 1.5),
+    cancelButtonStyle: TextButton.styleFrom(foregroundColor: forest),
+    confirmButtonStyle: TextButton.styleFrom(foregroundColor: forest),
   ),
 );
 
 final _calendarInk = WidgetStateProperty.resolveWith<Color?>((states) {
-  if (states.contains(WidgetState.disabled)) return const Color(0xFF7D8981);
-  return stadium;
+  if (states.contains(WidgetState.disabled)) return const Color(0xFF778277);
+  return forest;
 });
 
 final _calendarSelection = WidgetStateProperty.resolveWith<Color?>(
-  (states) => states.contains(WidgetState.selected) ? volt : null,
+  (states) => states.contains(WidgetState.selected) ? sage : null,
 );

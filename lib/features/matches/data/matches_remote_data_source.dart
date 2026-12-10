@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:developer' as developer;
 import 'dart:io';
 
@@ -12,13 +13,16 @@ class MatchesRemoteDataSource {
   MatchesRemoteDataSource(
     this._dio, {
     required String token,
-    void Function(String message) writeLog = _writeDeveloperLog,
-  }) : _hasToken = token.trim().isNotEmpty,
-       _writeLog = writeLog;
+    this.writeLog = _writeDeveloperLog,
+  }) : _hasToken = token.trim().isNotEmpty;
 
   final Dio _dio;
   final bool _hasToken;
-  final void Function(String message) _writeLog;
+  final void Function(String message) writeLog;
+  static const _minute = Duration(minutes: 1);
+  final _clock = Stopwatch()..start();
+  final _requests = Queue<Duration>();
+  Duration _blockedUntil = Duration.zero;
 
   Future<List<FootballMatch>> fetchMatches(LocalDay day) {
     final end = day.utcEnd;
@@ -60,6 +64,32 @@ class MatchesRemoteDataSource {
     },
   );
 
+  Future<String?> fetchTeamVenue(int id) => _get(
+    'teams/$id',
+    parse: (json) {
+      if (json is! Map<String, dynamic> || json['id'] != id) {
+        throw const FormatException('team.id');
+      }
+      final value = json['venue'];
+      if (value == null) return null;
+      if (value is! String) throw const FormatException('team.venue');
+      final venue = value.trim();
+      return venue.isEmpty ? null : venue;
+    },
+  );
+
+  void _reserveRequest() {
+    final now = _clock.elapsed;
+    while (_requests.isNotEmpty && now - _requests.first >= _minute) {
+      _requests.removeFirst();
+    }
+    if (now < _blockedUntil || _requests.length >= 10) {
+      _log('localRateLimit');
+      throw MatchFailure.rateLimited;
+    }
+    _requests.addLast(now);
+  }
+
   Future<T> _get<T>(
     String path, {
     Map<String, dynamic>? query,
@@ -69,6 +99,7 @@ class MatchesRemoteDataSource {
       _log('missingToken');
       throw MatchFailure.missingToken;
     }
+    _reserveRequest();
     int? status;
     try {
       final response = await _dio.get<Object?>(path, queryParameters: query);
@@ -77,6 +108,16 @@ class MatchesRemoteDataSource {
     } on DioException catch (error) {
       final code = error.response?.statusCode;
       _log(error.type.name, code);
+      if (code == 429) {
+        final seconds = int.tryParse(
+          error.response?.headers.value('retry-after') ?? '',
+        );
+        final delay = seconds != null && seconds > 0
+            ? Duration(seconds: seconds)
+            : _minute;
+        final until = _clock.elapsed + delay;
+        if (until > _blockedUntil) _blockedUntil = until;
+      }
       throw switch (code) {
         401 || 403 => MatchFailure.authentication,
         404 => MatchFailure.notFound,
@@ -99,7 +140,7 @@ class MatchesRemoteDataSource {
   }
 
   void _log(String type, [int? status]) {
-    _writeLog(status == null ? type : '$type (HTTP $status)');
+    writeLog(status == null ? type : '$type (HTTP $status)');
   }
 }
 

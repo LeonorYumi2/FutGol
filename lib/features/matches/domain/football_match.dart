@@ -1,5 +1,7 @@
 class Team {
-  const Team({this.name, this.crest});
+  const Team({this.id, this.name, this.crest});
+
+  final int? id;
 
   final String? name;
   final String? crest;
@@ -18,6 +20,7 @@ class FootballMatch {
     this.status,
     this.matchday,
     this.venue,
+    this.homeVenue,
     this.homeGoals,
     this.awayGoals,
   });
@@ -33,6 +36,24 @@ class FootballMatch {
   final String? status;
   final int? matchday;
   final String? venue;
+  final String? homeVenue;
   final int? homeGoals;
   final int? awayGoals;
+
+  FootballMatch withHomeVenue(String value) => FootballMatch(
+    id: id,
+    home: home,
+    away: away,
+    utcDate: utcDate,
+    competition: competition,
+    competitionId: competitionId,
+    competitionEmblem: competitionEmblem,
+    area: area,
+    status: status,
+    matchday: matchday,
+    venue: venue,
+    homeVenue: value,
+    homeGoals: homeGoals,
+    awayGoals: awayGoals,
+  );
 }

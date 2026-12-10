@@ -18,8 +18,45 @@ String? matchStatus(String? status) => switch (status) {
   'CANCELLED' => 'Cancelado',
   'AWARDED' => 'Resultado adjudicado',
   null => null,
-  _ => 'Estado desconocido',
+  _ => status,
 };
+
+const _areasInSpanish = {
+  'africa': 'África',
+  'asia': 'Asia',
+  'austria': 'Austria',
+  'belgium': 'Bélgica',
+  'brazil': 'Brasil',
+  'czech republic': 'República Checa',
+  'czechia': 'Chequia',
+  'denmark': 'Dinamarca',
+  'england': 'Inglaterra',
+  'france': 'Francia',
+  'germany': 'Alemania',
+  'greece': 'Grecia',
+  'ireland': 'Irlanda',
+  'italy': 'Italia',
+  'mexico': 'México',
+  'netherlands': 'Países Bajos',
+  'northern ireland': 'Irlanda del Norte',
+  'norway': 'Noruega',
+  'poland': 'Polonia',
+  'scotland': 'Escocia',
+  'south america': 'Sudamérica',
+  'spain': 'España',
+  'sweden': 'Suecia',
+  'switzerland': 'Suiza',
+  'turkey': 'Turquía',
+  'türkiye': 'Turquía',
+  'united kingdom': 'Reino Unido',
+  'united states': 'Estados Unidos',
+  'united states of america': 'Estados Unidos',
+  'wales': 'Gales',
+  'world': 'Mundo',
+};
+
+String areaInSpanish(String area) =>
+    _areasInSpanish[area.toLowerCase()] ?? area;
 
 String competitionName(FootballMatch match) =>
     match.competition ?? 'Competición no disponible';
@@ -41,22 +78,33 @@ class MatchStatusLabel extends StatelessWidget {
     final title = matchStatus(status);
     if (title == null) return const SizedBox.shrink();
     final (background, ink) = switch (status) {
-      'LIVE' || 'IN_PLAY' => (volt, stadium),
-      'FINISHED' || 'AWARDED' => (const Color(0xFFD7E6DB), stadium),
-      'POSTPONED' || 'PAUSED' || 'SUSPENDED' =>
-        (const Color(0xFFF3E5CB), const Color(0xFF634306)),
+      'LIVE' || 'IN_PLAY' => (sage, forest),
+      'FINISHED' || 'AWARDED' => (const Color(0xFFD7E6DB), forest),
+      'POSTPONED' ||
+      'PAUSED' ||
+      'SUSPENDED' => (const Color(0xFFF3E5CB), const Color(0xFF634306)),
       'CANCELLED' => (const Color(0xFFF3DDDA), const Color(0xFF802E29)),
-      _ => (mist, stadium),
+      _ => (mist, forest),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.xs,
+      ),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(title, textAlign: TextAlign.center, style: TextStyle(
-        color: ink, fontSize: 12, height: 1.2, fontWeight: FontWeight.w700,
-      )),
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: ink,
+          fontSize: 12,
+          height: 1.2,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 }
@@ -68,108 +116,236 @@ class MatchCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: paper,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: mist),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.md, Space.md, Space.md, Space.sm),
-        child: Column(
-          children: [
-            Matchup(match),
-            const SizedBox(height: Space.sm),
-            const Divider(height: 1, color: mist),
-            const SizedBox(height: Space.sm),
-            Row(
-              children: [
-                const Icon(Icons.schedule_rounded, size: 16, color: grass),
-                const SizedBox(width: 5),
-                Expanded(child: Text(localKickoff(match), style: const TextStyle(
-                  color: muted, fontSize: 12, fontWeight: FontWeight.w700,
-                ))),
-                if (match.status != null)
-                  Flexible(child: MatchStatusLabel(match.status)),
-                const SizedBox(width: Space.xs),
-                const Icon(Icons.chevron_right_rounded, size: 21, color: grass),
-              ],
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final (home, away) = _goals(match);
+    return Material(
+      color: paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(9),
+        side: const BorderSide(color: mist),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.md),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stacked =
+                  constraints.maxWidth < 255 ||
+                  MediaQuery.textScalerOf(context).scale(14) > 21;
+              final teams = Column(
+                children: [
+                  _LineupRow(
+                    team: match.home,
+                    fallback: 'Equipo local',
+                    goals: home,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.only(left: 37),
+                    child: Divider(height: 11, color: mist),
+                  ),
+                  _LineupRow(
+                    team: match.away,
+                    fallback: 'Equipo visitante',
+                    goals: away,
+                  ),
+                ],
+              );
+              final metadata = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: foliage,
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Flexible(
+                        child: Text(
+                          localKickoff(match),
+                          style: const TextStyle(
+                            color: forest,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (match.status != null) ...[
+                    const SizedBox(height: Space.xs),
+                    MatchStatusLabel(match.status),
+                  ],
+                ],
+              );
+              final teamPanel = Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(child: teams),
+                  if (home == null) ...[
+                    const SizedBox(width: Space.sm),
+                    Text('vs', style: scoreType(19, foliage)),
+                  ],
+                ],
+              );
+              const arrow = Icon(
+                Icons.chevron_right_rounded,
+                size: 19,
+                color: foliage,
+              );
+              if (stacked) {
+                return Column(
+                  children: [
+                    teamPanel,
+                    const Divider(height: 18, color: mist),
+                    Row(
+                      children: [
+                        Expanded(child: metadata),
+                        arrow,
+                      ],
+                    ),
+                  ],
+                );
+              }
+              return IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(child: teamPanel),
+                    const SizedBox(width: Space.sm),
+                    const VerticalDivider(width: 1, color: mist),
+                    const SizedBox(width: Space.sm),
+                    SizedBox(width: 90, child: metadata),
+                    arrow,
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
-    ),
+    );
+  }
+}
+
+(int?, int?) _goals(FootballMatch match) {
+  if (match.status == 'TIMED' ||
+      match.status == 'SCHEDULED' ||
+      match.homeGoals == null ||
+      match.awayGoals == null) {
+    return (null, null);
+  }
+  return (match.homeGoals, match.awayGoals);
+}
+
+class _LineupRow extends StatelessWidget {
+  const _LineupRow({
+    required this.team,
+    required this.fallback,
+    required this.goals,
+  });
+
+  final Team team;
+  final String fallback;
+  final int? goals;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Crest(team.crest, size: 29),
+      const SizedBox(width: Space.sm),
+      Expanded(
+        child: Text(
+          team.name ?? fallback,
+          style: const TextStyle(
+            color: forest,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            height: 1.28,
+          ),
+        ),
+      ),
+      if (goals case final value?)
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 22),
+          child: Text(
+            '$value',
+            textAlign: TextAlign.right,
+            style: scoreType(25, forest),
+          ),
+        ),
+    ],
   );
 }
 
 class Matchup extends StatelessWidget {
-  const Matchup(this.match, {super.key, this.featured = false});
+  const Matchup(this.match, {super.key});
 
   final FootballMatch match;
-  final bool featured;
 
   @override
   Widget build(BuildContext context) {
-    final score = switch (match.status) {
-      'SCHEDULED' || 'TIMED' => 'vs',
-      _ when match.homeGoals != null && match.awayGoals != null =>
-        '${match.homeGoals} – ${match.awayGoals}',
-      _ => 'vs',
-    };
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final (home, away) = _goals(match);
+    final score = home == null ? 'vs' : '$home – $away';
+    return Column(
       children: [
-        Expanded(flex: 4, child: _TeamColumn(match.home, featured: featured, home: true)),
-        Expanded(flex: 3, child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: EdgeInsets.only(top: featured ? 30 : 9),
-            child: Text(
-              score,
-              textAlign: TextAlign.center,
-              style: displayType(
-                score == 'vs' ? (featured ? 35 : 26) : (featured ? 54 : 38),
-                featured ? volt : stadium,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 4, child: _TicketTeam(match.home, home: true)),
+            Expanded(
+              flex: 3,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 38),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    score,
+                    style: scoreType(home == null ? 32 : 53, field),
+                  ),
+                ),
               ),
             ),
-          ),
-        )),
-        Expanded(flex: 4, child: _TeamColumn(match.away, featured: featured, home: false)),
+            Expanded(flex: 4, child: _TicketTeam(match.away, home: false)),
+          ],
+        ),
       ],
     );
   }
 }
 
-class _TeamColumn extends StatelessWidget {
-  const _TeamColumn(this.team, {required this.featured, required this.home});
+class _TicketTeam extends StatelessWidget {
+  const _TicketTeam(this.team, {required this.home});
 
   final Team team;
-  final bool featured;
   final bool home;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-    child: Column(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Column(
       children: [
-        if (featured) ...[
-          Text(home ? 'LOCAL' : 'VISITANTE',
-            style: editorialLabel.copyWith(color: volt), textAlign: TextAlign.center),
-          const SizedBox(height: Space.sm),
-        ],
-        Crest(team.crest, size: featured ? 70 : 44, onDark: featured),
+        Crest(
+          team.crest,
+          size: constraints.maxWidth.clamp(0.0, 64.0),
+          onDark: true,
+        ),
         const SizedBox(height: Space.sm),
+        Text(
+          home ? 'Local' : 'Visitante',
+          textAlign: TextAlign.center,
+          style: editorialLabel.copyWith(color: sage),
+        ),
+        const SizedBox(height: Space.xs),
         Text(
           team.name ?? (home ? 'Equipo local' : 'Equipo visitante'),
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color: featured ? chalk : stadium,
-            fontSize: featured ? 15 : 13,
-            height: 1.28,
-            fontWeight: FontWeight.w700,
+          style: const TextStyle(
+            color: ivory,
+            fontSize: 13,
+            height: 1.32,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -178,8 +354,13 @@ class _TeamColumn extends StatelessWidget {
 }
 
 class Crest extends StatelessWidget {
-  const Crest(this.url, {super.key, required this.size, this.onDark = false,
-    this.fallback = Icons.shield_outlined});
+  const Crest(
+    this.url, {
+    super.key,
+    required this.size,
+    this.onDark = false,
+    this.fallback = Icons.shield_outlined,
+  });
 
   final String? url;
   final double size;
@@ -191,27 +372,36 @@ class Crest extends StatelessWidget {
     final uri = Uri.tryParse(url ?? '');
     final placeholder = DecoratedBox(
       decoration: BoxDecoration(
-        color: onDark ? chalk.withValues(alpha: .11) : mist,
+        color: onDark ? ivory.withValues(alpha: .11) : mist,
         borderRadius: BorderRadius.circular(7),
       ),
-      child: Center(child: Icon(fallback, color: onDark ? volt : grass, size: size * .55)),
+      child: Center(
+        child: Icon(fallback, color: onDark ? sage : foliage, size: size * .55),
+      ),
     );
     final Widget content;
-    if (uri == null || !uri.hasAuthority || !{'https', 'http'}.contains(uri.scheme)) {
+    if (uri == null ||
+        !uri.hasAuthority ||
+        !{'https', 'http'}.contains(uri.scheme)) {
       content = placeholder;
     } else if (uri.path.toLowerCase().endsWith('.svg')) {
       content = SvgPicture.network(
-        uri.toString(), placeholderBuilder: (_) => placeholder,
+        uri.toString(),
+        placeholderBuilder: (_) => placeholder,
         errorBuilder: (_, _, _) => placeholder,
       );
     } else {
       content = Image.network(
-        uri.toString(), fit: BoxFit.contain,
-        frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : placeholder,
+        uri.toString(),
+        fit: BoxFit.contain,
+        frameBuilder: (_, child, frame, sync) =>
+            sync || frame != null ? child : placeholder,
         errorBuilder: (_, _, _) => placeholder,
       );
     }
-    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: content));
+    return ExcludeSemantics(
+      child: SizedBox.square(dimension: size, child: content),
+    );
   }
 }
 
@@ -223,7 +413,7 @@ class MatchLoading extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircularProgressIndicator(color: grass),
+        CircularProgressIndicator(color: foliage),
         SizedBox(height: Space.lg),
         Text('Consultando encuentros', style: TextStyle(color: muted)),
       ],
@@ -239,14 +429,19 @@ class MatchError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _StatePanel(
-    artwork: const Icon(Icons.error_outline_rounded, color: grass, size: 48),
+    artwork: const SizedBox(
+      width: 84,
+      height: 58,
+      child: CustomPaint(painter: EmptyPitchPainter(interrupted: true)),
+    ),
     title: 'No pudimos cargar los datos',
     message: switch (error) {
       final MatchFailure failure => failure.message,
       _ => 'No se pudo cargar la información del partido.',
     },
     action: FilledButton.icon(
-      onPressed: onRetry, icon: const Icon(Icons.refresh_rounded),
+      onPressed: onRetry,
+      icon: const Icon(Icons.refresh_rounded),
       label: const Text('Reintentar'),
     ),
   );
@@ -259,26 +454,36 @@ class EmptyMatches extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _StatePanel(
-    artwork: const EntryReveal(
-      child: SizedBox(width: 148, height: 99, child: CustomPaint(painter: EmptyPitchPainter())),
+    artwork: const SizedBox(
+      width: 84,
+      height: 58,
+      child: CustomPaint(painter: EmptyPitchPainter()),
     ),
     title: 'Sin encuentros',
     message: 'No hay partidos programados en esta fecha',
+    note: 'Los resultados dependen de las competiciones cubiertas por Football-Data.org.',
     action: FilledButton.icon(
-      onPressed: onPickDate, icon: const Icon(Icons.calendar_month),
+      onPressed: onPickDate,
+      icon: const Icon(Icons.calendar_month),
       label: const Text('Cambiar fecha'),
     ),
   );
 }
 
 class _StatePanel extends StatelessWidget {
-  const _StatePanel({required this.artwork, required this.title,
-    required this.message, required this.action});
+  const _StatePanel({
+    required this.artwork,
+    required this.title,
+    required this.message,
+    required this.action,
+    this.note,
+  });
 
   final Widget artwork;
   final String title;
   final String message;
   final Widget action;
+  final String? note;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -291,9 +496,25 @@ class _StatePanel extends StatelessWidget {
           children: [
             artwork,
             const SizedBox(height: Space.md),
-            Text(title, textAlign: TextAlign.center, style: displayType(34, stadium)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: heading(23, forest),
+            ),
             const SizedBox(height: Space.sm),
-            Text(message, textAlign: TextAlign.center, style: const TextStyle(color: muted)),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted),
+            ),
+            if (note case final text?) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: muted, fontSize: 12),
+              ),
+            ],
             const SizedBox(height: Space.lg),
             action,
           ],
@@ -303,36 +524,16 @@ class _StatePanel extends StatelessWidget {
   );
 }
 
-class EntryReveal extends StatelessWidget {
-  const EntryReveal({super.key, required this.child, this.order = 0});
-
-  final Widget child;
-  final int order;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final delay = order.clamp(0, 4) * .09;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 290),
-      curve: Interval(delay, 1, curve: Curves.easeOutCubic),
-      child: child,
-      builder: (context, value, child) => Opacity(
-        opacity: value,
-        child: Transform.translate(offset: Offset(0, 9 * (1 - value)), child: child),
-      ),
-    );
-  }
-}
-
 class DataCredit extends StatelessWidget {
   const DataCredit({super.key});
 
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: Space.xl, horizontal: Space.lg),
-    child: Text('Datos de Football-Data.org',
-      textAlign: TextAlign.center, style: TextStyle(color: muted, fontSize: 12)),
+    child: Text(
+      'Datos de Football-Data.org',
+      textAlign: TextAlign.center,
+      style: TextStyle(color: muted, fontSize: 12),
+    ),
   );
 }

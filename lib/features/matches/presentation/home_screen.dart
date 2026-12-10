@@ -34,7 +34,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _date = LocalDay(DateTime.now()).start;
-    _matches = widget.getMatchesByDate(_date);
+    _matches = _requestMatches(_date);
   }
 
   Future<void> _pickDate() async {
@@ -44,7 +44,9 @@ class _HomeScreenState extends State<HomeScreen> {
       final today = DateTime.now();
       final first = DateTime(today.year, today.month, today.day - 30);
       final last = DateTime(today.year, today.month, today.day + 30);
-      final initial = _date.isBefore(first) ? first : (_date.isAfter(last) ? last : _date);
+      final initial = _date.isBefore(first)
+          ? first
+          : (_date.isAfter(last) ? last : _date);
       final selected = await showDatePicker(
         context: context,
         initialDate: initial,
@@ -52,19 +54,31 @@ class _HomeScreenState extends State<HomeScreen> {
         lastDate: last,
         locale: const Locale('es'),
       );
-      if (!mounted || selected == null || DateUtils.isSameDay(selected, _date)) return;
+      if (!mounted ||
+          selected == null ||
+          DateUtils.isSameDay(selected, _date)) {
+        return;
+      }
       setState(() {
         _date = selected;
-        _matches = widget.getMatchesByDate(_date);
+        _matches = _requestMatches(_date);
       });
     } finally {
       _pickerOpen = false;
     }
   }
 
+  Future<List<FootballMatch>> _requestMatches(DateTime date) {
+    // FutureBuilder may subscribe after an immediate failure on a date change.
+    return widget.getMatchesByDate(date)..ignore();
+  }
+
   void _retry(Future<List<FootballMatch>> failed) {
     if (!identical(_matches, failed)) return;
-    setState(() => _matches = widget.getMatchesByDate(_date));
+    final next = _requestMatches(_date);
+    setState(() {
+      _matches = next;
+    });
   }
 
   void _openMatch(FootballMatch match) {
@@ -72,7 +86,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MatchDetailRoute(
         reduceMotion: MediaQuery.disableAnimationsOf(context),
-        builder: (_) => MatchDetailScreen(id: match.id, getMatchDetail: widget.getMatchDetail),
+        builder: (_) => MatchDetailScreen(
+          id: match.id,
+          getMatchDetail: widget.getMatchDetail,
+        ),
       ),
     );
   }
@@ -81,50 +98,65 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final request = _matches;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: stadiumSystemBars,
+      value: heritageSystemBars,
       child: Scaffold(
-      body: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 660),
-            child: FutureBuilder<List<FootballMatch>>(
-              future: request,
-              builder: (context, snapshot) {
-                final done = snapshot.connectionState == ConnectionState.done;
-                final matches = done ? snapshot.data : null;
-                return CustomScrollView(
-                  key: ValueKey(_date),
-                  slivers: [
-                    SliverToBoxAdapter(child: _HomeHeader(
-                      date: _date, count: matches?.length, onPickDate: _pickDate,
-                    )),
-                    if (matches != null && matches.isNotEmpty)
-                      _MatchGroups(key: ObjectKey(matches), matches: matches, onOpen: _openMatch)
-                    else
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: !done
-                            ? const MatchLoading()
-                            : snapshot.hasError
-                                ? MatchError(snapshot.error, onRetry: () => _retry(request))
-                                : EmptyMatches(onPickDate: _pickDate),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 660),
+              child: FutureBuilder<List<FootballMatch>>(
+                future: request,
+                builder: (context, snapshot) {
+                  final done = snapshot.connectionState == ConnectionState.done;
+                  final matches = done ? snapshot.data : null;
+                  return CustomScrollView(
+                    key: ValueKey(_date),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: _HomeHeader(
+                          date: _date,
+                          count: matches?.length,
+                          onPickDate: _pickDate,
+                        ),
                       ),
-                    const SliverToBoxAdapter(child: DataCredit()),
-                  ],
-                );
-              },
+                      if (matches != null && matches.isNotEmpty)
+                        _MatchGroups(
+                          key: ObjectKey(matches),
+                          matches: matches,
+                          onOpen: _openMatch,
+                        )
+                      else
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: !done
+                              ? const MatchLoading()
+                              : snapshot.hasError
+                              ? MatchError(
+                                  snapshot.error,
+                                  onRetry: () => _retry(request),
+                                )
+                              : EmptyMatches(onPickDate: _pickDate),
+                        ),
+                      const SliverToBoxAdapter(child: DataCredit()),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.date, required this.count, required this.onPickDate});
+  const _HomeHeader({
+    required this.date,
+    required this.count,
+    required this.onPickDate,
+  });
 
   final DateTime date;
   final int? count;
@@ -134,72 +166,127 @@ class _HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = DateUtils.isSameDay(date, DateTime.now());
     final dateLabel = DateFormat('EEEE, d MMM yyyy', 'es').format(date);
-    return ColoredBox(
-      color: stadium,
-      child: SafeArea(
-        bottom: false,
-        child: ClipRect(
-          child: Stack(
-            children: [
-              const Positioned.fill(child: StadiumPitch(compact: true)),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, Space.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(children: [
-                      const PitchMark(),
-                      const SizedBox(width: Space.sm),
-                      Text.rich(TextSpan(
-                        text: 'Fut', style: displayType(32, chalk),
-                        children: const [TextSpan(text: 'GOL', style: TextStyle(color: volt))],
-                      )),
-                    ]),
-                    const SizedBox(height: Space.lg),
-                    Text('MATCHDAY', style: editorialLabel.copyWith(color: volt)),
-                    const SizedBox(height: Space.xs),
-                    Text(today ? 'Partidos de hoy' : 'Partidos del día',
-                      style: displayType(42, chalk)),
-                    if (count case final total?) ...[
-                      const SizedBox(height: Space.xs),
-                      Text(total == 1 ? '1 encuentro' : '$total encuentros',
-                        style: const TextStyle(color: chalk, fontSize: 12)),
-                    ],
-                    const SizedBox(height: Space.md),
-                    Material(
-                      color: volt,
-                      borderRadius: BorderRadius.circular(8),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: onPickDate,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.md),
-                          child: Row(children: [
-                            const Icon(Icons.calendar_month, color: stadium, size: 22),
-                            const SizedBox(width: Space.sm),
-                            Expanded(child: AnimatedSwitcher(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero : const Duration(milliseconds: 200),
-                              layoutBuilder: (current, previous) => Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [...previous, ?current],
-                              ),
-                              child: Text(
-                                dateLabel, key: ValueKey(date),
-                                style: const TextStyle(color: stadium, fontSize: 14,
-                                  fontWeight: FontWeight.w700),
-                              ),
-                            )),
-                            const Icon(Icons.keyboard_arrow_down_rounded, color: stadium),
-                          ]),
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.lg,
+          Space.xs,
+          Space.lg,
+          Space.sm,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                PitchMark(),
+                SizedBox(width: Space.sm),
+                Flexible(
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'Fut',
+                      style: TextStyle(
+                        color: forest,
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: 'GOL',
+                          style: TextStyle(color: foliage),
                         ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: ColoredBox(
+                color: forest,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: StadiumPitch(compact: true)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        Space.lg,
+                        Space.md,
+                        Space.lg,
+                        Space.md,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            today ? 'Partidos de hoy' : 'Partidos del día',
+                            style: heading(25, ivory),
+                          ),
+                          if (count case final total?) ...[
+                            const SizedBox(height: Space.xs),
+                            Text(
+                              total == 1 ? '1 encuentro' : '$total encuentros',
+                              style: const TextStyle(
+                                color: field,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: Space.md),
+                          Material(
+                            color: sage,
+                            borderRadius: BorderRadius.circular(7),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onPickDate,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Space.md,
+                                    vertical: Space.sm,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.calendar_month,
+                                        size: 19,
+                                        color: forest,
+                                      ),
+                                      const SizedBox(width: Space.sm),
+                                      Expanded(
+                                        child: Text(
+                                          dateLabel,
+                                          style: const TextStyle(
+                                            color: forest,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.keyboard_arrow_down_rounded,
+                                        size: 20,
+                                        color: forest,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -219,18 +306,16 @@ class _MatchGroups extends StatelessWidget {
       (groups[match.competitionId ?? competitionName(match)] ??= []).add(match);
     }
     final rows = <Widget>[];
-    var order = 0;
     for (final group in groups.values) {
       rows.add(_CompetitionHeading(group: group));
       for (final match in group) {
-        rows.add(Padding(
-          key: ValueKey(match.id),
-          padding: const EdgeInsets.only(bottom: Space.sm),
-          child: EntryReveal(order: order++, child: MatchCard(
-            match: match,
-            onTap: () => onOpen(match),
-          )),
-        ));
+        rows.add(
+          Padding(
+            key: ValueKey(match.id),
+            padding: const EdgeInsets.only(bottom: Space.sm),
+            child: MatchCard(match: match, onTap: () => onOpen(match)),
+          ),
+        );
       }
     }
     return SliverPadding(
@@ -247,14 +332,24 @@ class _CompetitionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final emblem = group.map((match) => match.competitionEmblem).nonNulls.firstOrNull;
+    final emblem = group
+        .map((match) => match.competitionEmblem)
+        .nonNulls
+        .firstOrNull;
     return Padding(
-      padding: const EdgeInsets.only(top: Space.lg, bottom: Space.md),
-      child: Row(children: [
-        Crest(emblem, size: 28, fallback: Icons.emoji_events_outlined),
-        const SizedBox(width: Space.sm),
-        Flexible(child: Text(competitionName(group.first), style: displayType(24, stadium))),
-      ]),
+      padding: const EdgeInsets.only(top: Space.md, bottom: Space.sm),
+      child: Row(
+        children: [
+          Crest(emblem, size: 24, fallback: Icons.emoji_events_outlined),
+          const SizedBox(width: Space.sm),
+          Flexible(
+            child: Text(
+              competitionName(group.first),
+              style: heading(16, forest),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -174,4 +174,80 @@ void main() {
       throwsA(MatchFailure.missingToken),
     );
   });
+  test(
+    'registra tipo y código HTTP sin exponer token ni detalles de respuesta',
+    () async {
+      final messages = <String>[];
+      final remote = MatchesRemoteDataSource(
+        dio,
+        token: 'test-token',
+        writeLog: messages.add,
+      );
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.reject(
+              DioException.badResponse(
+                statusCode: 403,
+                requestOptions: options,
+                response: Response<Object?>(
+                  requestOptions: options,
+                  statusCode: 403,
+                  data: {'message': 'test-token'},
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await expectLater(
+        remote.fetchDetail(42),
+        throwsA(MatchFailure.authentication),
+      );
+      expect(messages, ['badResponse (HTTP 403)']);
+    },
+  );
+
+  test(
+    'rechaza un detalle con identificador distinto y registra su código',
+    () async {
+      final messages = <String>[];
+      final remote = MatchesRemoteDataSource(
+        dio,
+        token: 'test-token',
+        writeLog: messages.add,
+      );
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            handler.resolve(
+              Response<Object?>(
+                requestOptions: options,
+                statusCode: 200,
+                data: {'id': 99},
+              ),
+            );
+          },
+        ),
+      );
+      await expectLater(
+        remote.fetchDetail(42),
+        throwsA(MatchFailure.invalidResponse),
+      );
+      expect(messages, ['invalidResponse (HTTP 200)']);
+    },
+  );
+
+  test('mapea el identificador y el emblema real de una competición', () {
+    final match = MatchModel.parse({
+      'id': 330299,
+      'competition': {
+        'id': 2015,
+        'name': 'Ligue 1',
+        'emblem': 'https://crests.football-data.org/FL1.png',
+      },
+    });
+    expect(match.competitionId, 2015);
+    expect(match.competitionEmblem, 'https://crests.football-data.org/FL1.png');
+  });
 }

@@ -57,6 +57,7 @@ class MatchModel {
   static Team _team(Object? value) {
     final team = _object(value);
     return Team(
+      id: team['id'] is int ? team['id'] as int : null,
       name: _text(team['name']) ?? _text(team['shortName']),
       crest: _text(team['crest']),
     );
